@@ -315,6 +315,65 @@ function commerce_order_configure_order_fields($modules = NULL) {
 }
 
 /**
+ * Returns the default labels of the field instances created by Commerce.
+ *
+ * Field instance labels are stored in config in the language that was active
+ * when the instance was created, so they are never translated afterwards. This
+ * maps field names to the English default label and its current translation.
+ * Literal strings are kept inside t() so they are picked up for translation.
+ *
+ * @return array
+ *   An array keyed by field name, each value an array of the English default
+ *   label and the label translated into the current interface language.
+ */
+function commerce_order_default_field_labels() {
+  return array(
+    'commerce_order_total' => array('Order total', t('Order total')),
+    'commerce_customer_billing' => array('Billing information', t('Billing information')),
+  );
+}
+
+/**
+ * Implements hook_field_attach_view_alter().
+ *
+ * Translates the labels of Commerce's own order fields at render time, as long
+ * as the stored label is still the untouched English default, so labels an
+ * administrator has customized are left alone.
+ */
+function commerce_order_field_attach_view_alter(&$output, $context) {
+  if ($context['entity_type'] != 'commerce_order') {
+    return;
+  }
+
+  foreach (commerce_order_default_field_labels() as $field_name => $label) {
+    if (isset($output[$field_name]['#title']) && $output[$field_name]['#title'] === $label[0]) {
+      $output[$field_name]['#title'] = $label[1];
+    }
+  }
+}
+
+/**
+ * Implements hook_commerce_i18n_object_alter().
+ *
+ * commerce_i18n_object() only translates when i18n_string is available, so on
+ * Backdrop field instance labels, such as the "Order total" row of the price
+ * formatter, would stay in the language they were created in.
+ */
+function commerce_order_commerce_i18n_object_alter(&$object, $type, $options) {
+  if ($type != 'field_instance' || !is_array($object)) {
+    return;
+  }
+  if (!isset($object['entity_type']) || $object['entity_type'] != 'commerce_order') {
+    return;
+  }
+
+  $defaults = commerce_order_default_field_labels();
+  if (isset($object['field_name'], $object['label'], $defaults[$object['field_name']]) && $object['label'] === $defaults[$object['field_name']][0]) {
+    $object['label'] = $defaults[$object['field_name']][1];
+  }
+}
+
+/**
  * Implements hook_views_api().
  */
 function commerce_order_views_api() {

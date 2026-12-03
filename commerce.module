@@ -420,9 +420,12 @@ function commerce_email_from() {
  *
  * @return
  *   The translated data structure if i18_string is available, the original
- *   otherwise.
+ *   otherwise. In both cases the result is passed through
+ *   hook_commerce_i18n_object_alter() so modules can supply translations when
+ *   i18n_string is not available.
  *
  * @see i18n_string_object_translate()
+ * @see hook_commerce_i18n_object_alter()
  */
 function commerce_i18n_object($type, $object, $options = array()) {
   // Clone the object, to ensure the original remains untouched.
@@ -431,11 +434,13 @@ function commerce_i18n_object($type, $object, $options = array()) {
   }
 
   if (module_exists('i18n_string')) {
-    return i18n_string_object_translate($type, $object, $options);
+    $object = i18n_string_object_translate($type, $object, $options);
   }
-  else {
-    return $object;
-  }
+
+  // Allow other modules to translate or alter the object.
+  backdrop_alter('commerce_i18n_object', $object, $type, $options);
+
+  return $object;
 }
 
 /**
