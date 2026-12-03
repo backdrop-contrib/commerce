@@ -192,3 +192,29 @@ function hook_commerce_default_currency_alter(&$currency_code) {
     $currency_code = 'USD';
   }
 }
+
+/**
+ * Allows modules to translate or alter an object passed to commerce_i18n_object().
+ *
+ * commerce_i18n_object() translates data structures such as field instances
+ * using i18n_string when it is available. This hook is invoked afterwards in
+ * every case, so modules can supply translations when i18n_string is not
+ * available, for example to translate the labels of field instances that
+ * Commerce creates itself. Because the object may already have been translated
+ * by i18n_string, implementations should only change values they know to be
+ * untranslated defaults.
+ *
+ * @param $object
+ *   The object or array being translated, passed by reference.
+ * @param $type
+ *   The i18n object type, for example 'field_instance'.
+ * @param $options
+ *   An array of options passed along to commerce_i18n_object().
+ *
+ * @see commerce_i18n_object()
+ */
+function hook_commerce_i18n_object_alter(&$object, $type, $options) {
+  if ($type == 'field_instance' && is_array($object) && $object['field_name'] == 'commerce_order_total' && $object['label'] === 'Order total') {
+    $object['label'] = t('Order total');
+  }
+}
